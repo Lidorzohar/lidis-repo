@@ -1,0 +1,42 @@
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #111113;
+    color: #f5f5f7;
+  }
+
+  nav {
+    background: rgba(28, 28, 30, 0.85);
+    border-bottom-color: #2c2c2e;
+  }
+
+  .nav-logo {
+    color: #f5f5f7;
+  }
+
+  .nav-links a {
+    color: #aaa;
+  }
+
+  .nav-links a:hover {
+    background: #2c2c2e;
+    color: #fff;
+  }
+
+  .nav-links a.active {
+    background: #f5f5f7;
+    color: #111113;
+  }
+
+  .hero h1 {
+    color: #f5f5f7;
+  }
+
+  .hero p {
+    color: #999;
+  }
+
+  .hero-btn {
+    background: #f5f5f7;
+    color: #111113;
+  }
+}
