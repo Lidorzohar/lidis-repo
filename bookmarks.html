@@ -145,6 +145,45 @@
       display: block;
     }
 
+    /* Tags */
+    .tag-pill {
+      display: inline-block;
+      background: #eef0f2;
+      color: #555;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 2px 9px;
+      border-radius: 20px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .tag-pill:hover { background: #e0e2e5; }
+
+    .tag-pill.active {
+      background: #1d1d1f;
+      color: #fff;
+    }
+
+    .tag-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 20px;
+      min-height: 0;
+    }
+
+    .bookmark-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    .bookmark-tags .tag-pill { cursor: pointer; }
+
     /* Search */
     .search-wrap {
       position: relative;
@@ -335,6 +374,10 @@
           <label for="input-url">URL</label>
           <input id="input-url" type="url" placeholder="https://example.com" autocomplete="off">
         </div>
+        <div class="input-group">
+          <label for="input-tags">Tags <span style="font-weight:400;text-transform:none;letter-spacing:0">(comma separated)</span></label>
+          <input id="input-tags" type="text" placeholder="e.g. work, figma, wix" autocomplete="off">
+        </div>
         <p class="error" id="form-error">Please enter a valid URL (include https://).</p>
         <button type="submit" class="btn-add">Add Bookmark</button>
       </form>
@@ -346,6 +389,9 @@
       <input id="search-input" type="text" placeholder="Search bookmarks…" autocomplete="off">
     </div>
 
+    <!-- Tag filter bar -->
+    <div class="tag-filter-bar" id="tag-filter-bar"></div>
+
     <!-- List -->
     <div class="list-header">
       <h2>Saved</h2>
@@ -356,6 +402,7 @@
 
   <script>
     const STORAGE_KEY = 'bookmarks';
+    let activeTag = null;
 
     // Seed Chrome bookmarks on first load
     const SEED = [{"title":"Inbox (3) - lidora@wix.com - WIXPress Mail","url":"https://mail.google.com/mail/u/0/?tab=cm#inbox"},{"title":"Calendar - Week of September 13, 2020","url":"https://calendar.google.com/calendar/u/0/r?tab=mc"},{"title":"My Drive","url":"https://drive.google.com/drive/u/0/my-drive"},{"title":"SBS","url":"https://bo.wix.com/wix-billing"},{"title":"Just a moment...","url":"https://chat.openai.com/chat"},{"title":"Google NotebookLM | AI Research Tool & Thinking Partner","url":"https://notebooklm.google/"},{"title":"Gemini","url":"https://gemini.google.com/gem/09fc63195440"},{"title":"Claude","url":"https://claude.ai/new"},{"title":"Lidor's Board","url":"https://wix.monday.com/boards/8653572713"},{"title":"Jira Scrum Board","url":"https://wix.atlassian.net/jira/software/c/projects/PREM2/boards/2634"},{"title":"PPP deashboard- Jira","url":"https://wix.atlassian.net/jira/dashboards/15943"},{"title":"SBS Approval Rate & Success Rate: SBS Success Rate - Tableau Server","url":"https://tableau.wixpress.com/#/site/AllWix/views/SBSApprovalRateSuccessRate/SBSSuccessRate?:iid=1"},{"title":"User Manager","url":"https://bo.wix.com/um"},{"title":"Perplexity","url":"https://www.perplexity.ai/"},{"title":"Billing and Payments dashboards","url":"https://tableau.wixpress.com/#/site/AllWix/projects/2883"},{"title":"Collections for Monthly KPIS: Collections - Tableau Server","url":"https://tableau.wixpress.com/#/site/AllWix/views/CollectionsforMonthlyKPIS/Collections?:iid=1"},{"title":"Premium Billing collections: Collections (SBS) - Tableau Server","url":"https://tableau.wixpress.com/#/site/AllWix/views/PremiumBillingcollections_17422234142380/CollectionsSBS?:iid=1"},{"title":"Verifi Funnel: Verifi Funnel - Tableau Server","url":"https://tableau.wixpress.com/#/site/AllWix/views/VerifiFunnel/VerifiFunnel?:iid=1"},{"title":"Adyen USD routing changes monitoring","url":"https://tableau.wixpress.com/#/site/AllWix/views/AdyenUSDroutingchangesmonitoring/AdyenUSDroutingchangesmonitoring?:iid=1"},{"title":"Premium Daily Report: Premium Services Daily KPIs - Tableau Server","url":"https://tableau.wixpress.com/#/site/AllWix/views/PremiumDailyReport/PremiumServicesDailyKPIs?:iid=1"},{"title":"SBS Errors","url":"https://tableau.wixpress.com/#/site/AllWix/views/SBSTransactionserrordashboard/SBStransactionerrorstrend?"},{"title":"ChB disputing (Premium)","url":"https://tableau.wixpress.com/#/site/AllWix/views/ChBdisputingPremium-New/PremiumChargebacksandDisputeOutcomes?:iid=1"},{"title":"Apple Pay AB Test & Monitor","url":"https://tableau.wixpress.com/#/site/AllWix/views/ApplePayABTestMonitor/ApplePayABTest-Byuser?:iid=2"},{"title":"Payment Methods Combinations Report","url":"https://tableau.wixpress.com/#/site/AllWix/views/paymentmethodscombinations/Dashboard?:iid=2"},{"title":"Premium dispute POC Outsource","url":"https://tableau.wixpress.com/#/site/AllWix/views/PremiumdisputePOCOutsource/ResultsbyProvider?:iid=1"},{"title":"Premium transactions in Cashier","url":"https://tableau.wixpress.com/#/site/AllWix/views/PremiumtransactionsinCashier/Dashboard?:iid=1"},{"title":"Checkout Premium funnel","url":"https://tableau.wixpress.com/#/site/AllWix/views/CheckoutPremiumfunnel/FunnelStepBreakdownInvestigation?:iid=1"},{"title":"Checkout Funnel","url":"https://bo.wix.com/_serverless/vizion-premium/billing/checkout-funnel"},{"title":"Payment Audits | PSP Back Office","url":"https://bo.wix.com/payments/psp-backoffice/payment-audits?referralInfo=sidebar"},{"title":"Premium-payments-backoffice","url":"https://bo.wix.com/premium-payments-backoffice/routing-service"},{"title":"Guineapig","url":"https://bo.wix.com/guineapig?state=all&selectedColumns=State%2CExperimentName%2C2%2C3%2COwner%2CStartDate%2CEndDate%2CModifiedDate%2CLabelDistributions"},{"title":"Quix 2.0","url":"https://bo.wix.com/data-tools/quix/v2/datadoc/74043/adyen-nof-monitoring/?cellId=455782&executionId=207742"},{"title":"WhatsApp","url":"https://web.whatsapp.com/"},{"title":"Quix","url":"https://bo.wix.com/quix/#/home"},{"title":"Excalidraw","url":"https://excalidraw.com/#room=c4e236256378e5420fed,ZbJrmzxL2t4e5MyDrYGMow"},{"title":"Coda","url":"https://coda.io/d/Premium-Payment-Platform_dfpuSmWj_mh/Root_surtP2Mb"},{"title":"Prisem","url":"https://sisense11.wixpress.com/app/main/home"},{"title":"Lidor playground – Figma","url":"https://www.figma.com/design/4qdllZRZozUreGYlof1ial/Lidor-playground?node-id=0-1&p=f&t=B5gU499Ak72Gn3tc-0"},{"title":"Premium Platform - Data Team Sprint Planning","url":"https://wix.monday.com/boards/4802221056/"},{"title":"Premium Billing & Payments Backlog","url":"https://wix.monday.com/boards/7020914607"},{"title":"DS Model Hub","url":"https://bo.wix.com/model-hub/chat?chatId=fb4c007f-48f0-4d5f-b3a7-543ebeda02e7"},{"title":"[billing] (SBS) payment provider monitoring - Grafana","url":"https://grafana.wixpress.com/d/JaJPwxtGk/billing-sbs-payment-provider-monitoring?orgId=1&var-bean=gatewayplatform&var-provider=All&var-resolution=30m&var-timeshift=7d&var-currency=All"},{"title":"Payment provider monitoring","url":"https://grafana.wixpress.com/d/JaJPwxtGk/billing-sbs-payment-provider-monitoring?orgId=1&var-bean=All&var-provider=litle_da&var-resolution=30m&var-timeshift=7d&var-currency=All"},{"title":"Stripe Premium US","url":"https://dashboard.stripe.com/dashboard"},{"title":"Stripe Express","url":"https://connect.stripe.com/app/express#balances"},{"title":"Braintree","url":"https://www.braintreegateway.com/merchants/ndddxtrzg79xpwpr/home"},{"title":"PayPal account","url":"https://www.paypal.com/mep/dashboard"},{"title":"Adyen customer area","url":"https://ca-live.adyen.com/ca/ca/overview/default.shtml"},{"title":"Vantivcnp - worldpay","url":"https://reports.iq.vantivcnp.com/ui/reports/transactions/summary"},{"title":"American Express - Dashboard","url":"https://www.americanexpress.com/en-us/business/merchant/dashboard?linknav=one-id-remediation-complete"},{"title":"Merchant e-Solutions - Transaction Lookup","url":"https://www.merchante-solutions.com/jsp/utils/transaction_lookup.jsp?owcst=JDXL-7MH2-CCEL-DI0L"},{"title":"Merchant e-Solutions - Main Menu","url":"https://www.merchante-solutions.com/jsp/secure/navigate.jsp"},{"title":"Worldpay - Fee","url":"https://reports.iq.vantivcnp.com/ui/reports/fees/settlement"},{"title":"Worldpay - Login","url":"https://secure.worldpay.com/sso/public/auth/login.html"},{"title":"Razorpay Dashboard","url":"https://dashboard.razorpay.com/app/home"},{"title":"Airwallex","url":"https://www.airwallex.com/app/dashboard-account"},{"title":"Premium Services - Wix.com Knowledge Base","url":"https://premiumpedia.wixanswers.com/kb/en/categories"},{"title":"Apple Pay - Google Drive","url":"https://drive.google.com/drive/folders/1rOjXHXvdopzgGwUepTrvhhKOCDCkRprB"},{"title":"SBS structure","url":"https://lucid.app/lucidchart/cf3efb40-3fc0-4722-ad5d-f4f129f8b5d4/edit?invitationId=inv_1cc4c130-4cfd-416a-b68c-7b52bd5a477d&page=EFOAHTd22rsi#"},{"title":"Balsamiq Cloud","url":"https://balsamiq.cloud/stfup01/px7dd9m/rB3F5"},{"title":"Pay Invoice Error Codes | Internal REST & RPC | Wix.com","url":"https://bo.wix.com/wix-docs/rest/drafts/billing/pay-invoice-error-codes"},{"title":"חילנט","url":"https://wix.net.hilan.co.il/Hilannetv2/UIV2/main.aspx"},{"title":"IBI","url":"https://capitalnew.ibi.co.il/account"},{"title":"Wix Coupons","url":"https://docs.google.com/forms/d/e/1FAIpQLSf0bN2EaplkdWDGTA32hNJJg1VkcbtK93SK7ub8ZiWdCORJVw/viewform"},{"title":"WixStores Backoffice","url":"https://bo.wix.com/wixstores/store/3b1747f3-a9c0-4e49-904c-7a818f80af77"},{"title":"User Manager","url":"https://bo.wix.com/user-manager/"},{"title":"The One Generator","url":"https://theonegenerator.com/"},{"title":"IP check","url":"https://scamalytics.com/ip/201.133.205.160%09"},{"title":"Wix Payments Snapshot - Power BI","url":"https://app.powerbi.com/groups/me/apps/3ff6e05c-d793-4ba8-8b1b-4b073017d590/reports/4c767cff-973f-47aa-85b2-ccfbc1e1b277/ReportSection?experience=power-bi"},{"title":"Tableau - Payments by Wix","url":"https://tableau.wixpress.com/#/site/AllWix/projects/858"},{"title":"DeviantArt","url":"https://www.deviantart.com/"},{"title":"Published | Data Platform","url":"https://bo.wix.com/data-tools/bi-catalog-app?viewId=all-items-view&selectedColumns=src%2Cevid%2Cname%2Cowner%2Cproduct%2CuserType+false%2CdateUpdated%2CdateCreated+false%2CcreatedBy+false%2Cstatus"},{"title":"AMEX - Quix 2.0","url":"https://bo.wix.com/data-tools/quix/v2/datadoc/75383/amex/?cellId=463417&executionId=286404"},{"title":"Verifi","url":"https://www.verifi.com/in-the-news/compelling-evidence-3-0-ce3-0-in-the-pre-dispute-and-pre-arbitration-environments/?utm_source=chatgpt.com"},{"title":"Event details | Data Platform","url":"https://bo.wix.com/data-tools/bi-catalog-app/event/74:1051?eventPageTab=data_samples"},{"title":"PromptBase | Prompt Marketplace","url":"https://promptbase.com/"},{"title":"Introduction | REST","url":"https://dev.wix.com/docs/rest/business-management/payments/wix-payments-provider/transactions/introduction"},{"title":"Google Gemini","url":"https://gemini.google.com/"},{"title":"Timeline - PPP Milestones - Plans - Jira","url":"https://wix.atlassian.net/jira/plans/167/scenarios/167/timeline?vid=419"},{"title":"Wix Useful Links","url":"https://bo.wix.com/"},{"title":"Base44","url":"https://app.base44.com/"},{"title":"Payment Audits Viewer","url":"https://bo.wix.com/payment-audits-viewer?searchId=sad&expand=true"},{"title":"Wix Premium Services","url":"https://github.com/wix-p"},{"title":"premium-billing/sbs/documentation on GitHub","url":"https://github.com/wix-p/premium-billing/blob/master/sbs/documentation/sbs_general_how_to.md#services"},{"title":"(Figma) New Checkout – Figma","url":"https://www.figma.com/design/DltNRmbQOmocJswH5AdiUi/-Figma--New-Checkout?node-id=10303-154572&p=f&t=TTIs67HpuK5VBwrT-0"},{"title":"Prorated refund calculator - Chrome Web Store","url":"https://chromewebstore.google.com/detail/prorated-refund-calculato/jbeebmmidoeafhbieghmhbanalhnofif?pli=1"},{"title":"My Store · Shopify","url":"https://admin.shopify.com/store/4p9vdg-zd?welcome"},{"title":"Premium UX – Figma","url":"https://www.figma.com/files/695364532893973687/project/55484742?fuid=978627832135481302"},{"title":"Pix integration – Figma","url":"https://www.figma.com/design/Un9o4AubbER72FiviAPqL3/Pix-integration?node-id=3-468&t=Ft5317dj7Nx3lP2v-0"},{"title":"PBW Connected PM Snapshot - Power BI","url":"https://app.powerbi.com/groups/me/apps/3ff6e05c-d793-4ba8-8b1b-4b073017d590/reports/b1b69fd9-aead-40e7-9cb3-734f342e5139/ReportSection?experience=power-bi"},{"title":"Premium | User Voice","url":"https://bo.wix.com/user-voice/search/issues?productId=9a760dc9-a716-48ab-aa77-908855f0fe91"},{"title":"Home – Figma","url":"https://www.figma.com/files/695364532893973687/recents-and-sharing?fuid=978627832135481302"},{"title":"Payments by Wix","url":"https://coda.io/d/Payments-by-Wix_dLdtnaMDOmy/Platfrom-group-external-contact-points_suQEm907"},{"title":"Lean Checkout – Figma","url":"https://www.figma.com/design/tUfS2m9skG8WpRPpLAjzRj/Lean-Checkout?node-id=1-4&p=f&t=S0tOidpaHKyLnXbu-0"},{"title":"MRC","url":"https://mrc1.my.site.com/portal/s/subscription?t=1764749448022"},{"title":"Gammas - Gamma","url":"https://gamma.app/"},{"title":"Wix Chat","url":"https://bo.wix.com/wixchat?chatId=c00981fb-fdcf-488e-9191-bbc0241d550b"},{"title":"Google Antigravity","url":"https://antigravity.google/"},{"title":"New Coupons Automation","url":"https://bo.wix.com/premium-coupons/request/f45dc9ad-8a83-462e-b354-6872089bb692"},{"title":"Render Dashboard","url":"https://dashboard.render.com/"},{"title":"Premium Data Portal","url":"https://abtestor-2329a228.base44.app/Dashboard"},{"title":"simon-game-frontend · Render Dashboard","url":"https://dashboard.render.com/static/srv-d5hqndvgi27c7385duig"},{"title":"Websites using Shopify","url":"https://trends.builtwith.com/websitelist/Shopify"},{"title":"Premium Quality Dashboard - Jira","url":"https://wix.atlassian.net/jira/dashboards/12689"},{"title":"bo.wix.com/billing-backoffice-service","url":"https://bo.wix.com/billing-backoffice-service"},{"title":"getTransactionAggregate - Fire Console","url":"https://wix-bo.com/fire-console?artifact=com.wixpress.wixpay.transaction-service&service=BackOfficeApi&method=getTransactionAggregate&body=%7B%22request%22%3A%7B%22transactionId%22%3A%2239b8c9ce-81d0-48a6-9aa2-f90222f597ab%22%7D%7D"},{"title":"Best Payment Gateway in India - Razorpay Demo","url":"https://razorpay.com/demo/"},{"title":"MCP S","url":"https://mcp-s-connect.wewix.net/"},{"title":"Routing Service dashboard","url":"https://tableau.wixpress.com/#/site/AllWix/views/Billing-RoutingServiceDec2025/approvalrate?:iid=2"},{"title":"Checkout Research – FigJam","url":"https://www.figma.com/board/sg7Zf74nKECZOm5Ywwd6Ae/New-Checkout-Research?node-id=0-1&p=f&t=yaU83pZ6NV7zIFXe-0"},{"title":"Premium Purchase - Wix Premium","url":"https://bo.wix.com/premium-purchase"},{"title":"AB Test Conduction - Quix 2.0","url":"https://bo.wix.com/data-tools/quix/v2/datadoc/99622/ab-test-conduction/"},{"title":"Storybook","url":"https://www.wix-pages.com/premium-purchase-checkout-form/?path=/story/alt-flows-summary-standalone--content-only"},{"title":"Apple Pay on the Web Demo","url":"https://applepaydemo.apple.com/"},{"title":"Babel - Project - premium-purchase-checkout-form - Dev Portal","url":"https://wix-bo.com/dev/tool/babel/project/05e7483d-5ee8-4770-80fe-33891139fa61"},{"title":"premium-billing-cdd/projects/razorpay-upi on GitHub","url":"https://github.com/wix-private/premium-billing-cdd/tree/main/projects/razorpay-upi/pm"},{"title":"Discover - Google Workspace Studio","url":"https://studio.workspace.google.com/"},{"title":"Checkout Error and Conversion Analytics - Grafana","url":"https://grafana.wixpress.com/d/billing-checkout-funnel/checkout-error-and-conversion-analytics?from=2026-01-11T06:13:01.203Z&to=2026-02-10T06:13:01.203Z&orgId=1&timezone=browser&refresh=5m&var-range=1%20Day&var-country=All"},{"title":"Smartling","url":"https://dashboard.smartling.com/app/accounts/b0f6a896/account-jobs/"},{"title":"Premium Purchase Platform | Backoffice","url":"https://bo.wix.com/p3/backoffice/home"},{"title":"Premium Billing - Payment Processing Monitor - Grafana","url":"https://grafana.wixpress.com/d/premium-payments-monitor-v1/premium-billing-payment-processing-monitor?var-resolution=1h&var-timeshift=7d&orgId=1&from=now-3h&to=now&timezone=browser&var-bean=$__all&var-provider=$__all&var-currency=$__all&var-country=$__all&var-txn_type=$__all&var-recurring_filter=$__all&var-failover_filter=$__all&var-wp_provider=$__all&var-wp_method=$__all"},{"title":"Dashboard | Premium Data Portal","url":"https://app--abtestor-2329a228.base44.app/Dashboard"},{"title":"BI Events","url":"https://bo.wix.com/data-tools/bi-catalog-app?referralInfo=sidebar&sort=src+asc%2Cevid+asc&selectedColumns=src%2Cevid%2Cname%2Cowner%2Cproduct%2CuserType+false%2CdateUpdated%2CdateCreated+false%2CcreatedBy+false%2CcreationFlow+false%2Cstatus&source=%5B%7B%22id%22%3A%2274%22%2C%22name%22%3A%2274+-+Wix+billing+events%22%7D%2C%7B%22id%22%3A%2217%22%2C%22name%22%3A%2217+-+Billing%22%7D%5D&viewId=all-items-view"},{"title":"Creator Tech modules – Coda","url":"https://coda.io/d/Creator-Tech-modules_dzEbwESsjrh/1-Creator-Tech-Stack-Basic-Mandatory_suoctZ4P#Creator-Tech-Stack-Basic_tu07c5c7/r7&columnId=c-v31epdrAyl"},{"title":"Wix Private","url":"https://github.com/wix-private?q=billing&type=all&language=&sort="},{"title":"premium-billing-cdd/projects on GitHub","url":"https://github.com/wix-private/premium-billing-cdd/tree/main/projects"},{"title":"ABtestor - A/B Test Management","url":"https://bo.wix.com/abtestor"},{"title":"Vista Referral Concept – Figma Make","url":"https://www.figma.com/make/AjApNmK3HpqAbsKC0QYkdf/Vista-Referral-Concept---March-2026--Copy-?p=f&t=Fso96osTXKB7dSgs-0"},{"title":"Wix Checkout Prototype Design – Figma Make","url":"https://www.figma.com/make/DMZoancKbMPvw8qG08b04z/Wix-Checkout-Prototype-Design?t=qk3pKtVd1vVQMQs9-0&preview-route=%2Ffull-checkout"},{"title":"From Zero to Claude Code","url":"https://zero2claude.dev/"},{"title":"12 Wix Bookings Sites That Draw in Customers","url":"https://www.wix.com/blog/wix-bookings-websites"},{"title":"Transaction Tracking: Main - Tableau Server","url":"https://tableau.wixpress.com/#/site/AllWix/views/TransactionTracking/Main?:iid=1"},{"title":"Financial KPIs Dashboard - Power BI","url":"https://app.powerbi.com/groups/abca52a8-11d1-4f91-83da-89c1b0115fb1/reports/849326d5-13c0-4a16-81ff-f3f842b0e517/ReportSection32a44600166933ca4397?ctid=4cfd1fda-5b17-4a71-a5c0-314ad717a679&openReportSource=SubscribeOthers&experience=power-bi"},{"title":"Payments SRE","url":"https://phrac.deviantart.net/project/board/787/"},{"title":"dreamup","url":"https://www.deviantart.com/about/policy/service"}];
@@ -376,23 +423,41 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
     }
 
+    // --- Tag filter bar ---
+    function renderTagBar() {
+      const all = load();
+      const bar = document.getElementById('tag-filter-bar');
+      const allTags = [...new Set(all.flatMap(bm => bm.tags || []))].sort();
+      if (allTags.length === 0) { bar.innerHTML = ''; return; }
+      bar.innerHTML = allTags.map(tag => `
+        <span class="tag-pill ${activeTag === tag ? 'active' : ''}" data-tag="${escapeHtml(tag)}">
+          ${escapeHtml(tag)}
+        </span>`).join('');
+    }
+
     // --- Render ---
     function render(query = '') {
       const all = load();
       const q = query.toLowerCase().trim();
-      const bookmarks = q ? all.filter(bm => bm.title.toLowerCase().includes(q)) : all;
+
+      let bookmarks = q ? all.filter(bm => bm.title.toLowerCase().includes(q)) : all;
+      if (activeTag) bookmarks = bookmarks.filter(bm => (bm.tags || []).includes(activeTag));
+
       const list = document.getElementById('bookmark-list');
       const count = document.getElementById('bookmark-count');
 
+      const filters = [q ? `"${query}"` : '', activeTag ? `#${activeTag}` : ''].filter(Boolean).join(' + ');
       count.textContent = bookmarks.length
-        ? `${bookmarks.length} link${bookmarks.length !== 1 ? 's' : ''}${q ? ` for "${query}"` : ''}`
+        ? `${bookmarks.length} link${bookmarks.length !== 1 ? 's' : ''}${filters ? ` for ${filters}` : ''}`
         : '';
+
+      renderTagBar();
 
       if (bookmarks.length === 0) {
         list.innerHTML = `
           <div class="empty-state">
             <div class="icon">🔖</div>
-            <p>${q ? `No results for "${escapeHtml(query)}"` : 'No bookmarks yet. Add one above.'}</p>
+            <p>${filters ? `No results for ${escapeHtml(filters)}` : 'No bookmarks yet. Add one above.'}</p>
           </div>`;
         return;
       }
@@ -402,6 +467,9 @@
           try { return new URL(bm.url).hostname; } catch { return ''; }
         })();
         const faviconUrl = domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : '';
+        const tags = (bm.tags || []).map(t =>
+          `<span class="tag-pill${activeTag === t ? ' active' : ''}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`
+        ).join('');
 
         return `
           <div class="bookmark-item" data-index="${i}">
@@ -415,6 +483,7 @@
                 ${escapeHtml(bm.title)}
               </a>
               <div class="bookmark-url">${escapeHtml(bm.url)}</div>
+              ${tags ? `<div class="bookmark-tags">${tags}</div>` : ''}
             </div>
             <button class="btn-delete" data-index="${i}" aria-label="Delete bookmark" title="Delete">✕</button>
           </div>`;
@@ -444,6 +513,8 @@
 
       const title = titleInput.value.trim();
       const url   = urlInput.value.trim();
+      const tags  = document.getElementById('input-tags').value
+        .split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
 
       // Validate URL
       let valid = false;
@@ -461,12 +532,13 @@
       error.classList.remove('visible');
 
       const bookmarks = load();
-      bookmarks.unshift({ title: title || url, url });
+      bookmarks.unshift({ title: title || url, url, tags });
       save(bookmarks);
       render(searchInput.value);
 
       titleInput.value = '';
       urlInput.value   = '';
+      document.getElementById('input-tags').value = '';
       titleInput.focus();
     });
 
@@ -478,6 +550,17 @@
     // --- Search ---
     const searchInput = document.getElementById('search-input');
     searchInput.addEventListener('input', () => render(searchInput.value));
+
+    // --- Tag clicks (filter bar + bookmark pills) ---
+    function handleTagClick(e) {
+      const pill = e.target.closest('.tag-pill');
+      if (!pill) return;
+      const tag = pill.dataset.tag;
+      activeTag = activeTag === tag ? null : tag;
+      render(searchInput.value);
+    }
+    document.getElementById('tag-filter-bar').addEventListener('click', handleTagClick);
+    document.getElementById('bookmark-list').addEventListener('click', handleTagClick);
 
     // --- Delete (event delegation) ---
     document.getElementById('bookmark-list').addEventListener('click', (e) => {
